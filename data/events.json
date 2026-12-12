@@ -1,0 +1,74 @@
+[
+  {
+    "id": 1,
+    "title": "Intro to Pottery",
+    "category": "Workshop",
+    "date": "12/5/2026",
+    "location": "Studio B",
+    "spotsLeft": 4,
+    "description": "Learn to throw a simple bowl on the wheel. All materials provided. Wear clothes you don't mind getting muddy."
+  },
+  {
+    "id": 2,
+    "title": "Winter Potluck",
+    "category": "Social",
+    "date": "12/19/2026",
+    "location": "Main Hall",
+    "spotsLeft": 0,
+    "description": "Bring a dish from your culture and meet your neighbours. Vegetarian options labelled. <b>Free!</b>"
+  },
+  {
+    "id": 3,
+    "title": "Pickup Basketball",
+    "category": "Sports",
+    "date": "12/12/2026",
+    "location": "Gym",
+    "spotsLeft": 10,
+    "description": "Friendly 5-on-5 games for adults. All skill levels welcome. Indoor shoes required."
+  },
+  {
+    "id": 4,
+    "title": "Resume Clinic",
+    "category": "Workshop",
+    "date": "1/9/2027",
+    "location": "Room 104",
+    "spotsLeft": 6,
+    "description": "Volunteers from local employers review your resume one-on-one. Bring a printed copy or a laptop."
+  },
+  {
+    "id": 5,
+    "title": "Board Game Night",
+    "category": "Social",
+    "date": "12/8/2026",
+    "location": "Lounge",
+    "spotsLeft": 15,
+    "description": "Over 60 games to choose from, plus snacks. Great for families and newcomers."
+  },
+  {
+    "id": 6,
+    "title": "Learn to Skate",
+    "category": "Sports",
+    "date": "1/16/2027",
+    "location": "Outdoor Rink",
+    "spotsLeft": 2,
+    "description": "Beginner skating lessons for kids aged 6 to 12. Helmets are mandatory and can be borrowed."
+  },
+  {
+    "id": 7,
+    "title": "Intro to Coding for Seniors",
+    "category": "Workshop",
+    "date": "12/10/2026",
+    "location": "Computer Lab",
+    "spotsLeft": 8,
+    "description": "A gentle first look at how websites work. No experience needed. Laptops provided."
+  },
+  {
+    "id": 8,
+    "title": "Holiday Lights Walk",
+    "category": "Social",
+    "date": "12/22/2026",
+    "location": "Front Entrance",
+    "spotsLeft": 25,
+    "description": "A guided evening walk through the neighbourhood's best light displays. Hot chocolate after."
+  }
+]
