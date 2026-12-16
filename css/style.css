@@ -43,6 +43,17 @@ body {
   font-size: 18px;
   cursor: pointer;
 }
+.nav-selector {
+  display: inline-block;
+  color: #ffffff;
+  margin-left: 30px;
+  font-size: 16px;
+  padding: 8px 12px;
+  background-color: #2e7d6b;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  cursor: pointer;
+}
 
 .nav-item:hover {
   text-decoration: underline;
