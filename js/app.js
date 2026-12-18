@@ -1,17 +1,17 @@
-// Neighbourly events app
-// v0.3 - last updated by contractor
 
-// TODO: move this somewhere safe before launch
-var NEWSLETTER_API_KEY = 'DEMO-KEY-not-real-123';
-console.log('newsletter key loaded', NEWSLETTER_API_KEY);
+// Neighbourly Events Application
 
 var events = [];
 var rsvps = [];
+var currentCategory = "all";
+var currentSearch = "";
 
 // English and French translations
 
 var translations = {
   en: {
+    darkMode: "Dark Mode",
+    lightMode: "Light Mode",
     events: "Events",
     rsvp: "RSVP",
     about: "About",
@@ -37,12 +37,18 @@ var translations = {
     aboutText: "Neighbourly is the events board for our community centre. Workshops, socials and sports for every age. All events are free unless noted.",
     footer: "© Neighbourly Community Centre",
     weather: "Today at the centre: ",
+    weatherError: "Weather information is currently unavailable.",
     spotsLeft: "spots left",
     full: "Full",
-    pleaseEnterName: "Please enter your name",
+    noEvents: "No events found.",
+    pleaseEnterName: "Please enter your name.",
+    duplicateRSVP: "You have already registered for this event.",
     thanks: "Thanks",
     seeYouThere: "see you there!",
-    goingTo: "is going to"
+    goingTo: "is going to",
+    eventError: "Unable to load events. Please try again later.",
+    invalidEvent: "Please select a valid event.",
+    eventFull: "Sorry, this event is full."
   },
 
   fr: {
@@ -71,221 +77,455 @@ var translations = {
     aboutText: "Neighbourly est le tableau des événements de notre centre communautaire. Des ateliers, des activités sociales et des sports pour tous les âges. Tous les événements sont gratuits, sauf indication contraire.",
     footer: "© Centre communautaire Neighbourly",
     weather: "Aujourd'hui au centre : ",
+    weatherError: "Les informations météorologiques sont actuellement indisponibles.",
     spotsLeft: "places restantes",
     full: "Complet",
-    pleaseEnterName: "Veuillez entrer votre nom",
+    noEvents: "Aucun événement trouvé.",
+    pleaseEnterName: "Veuillez entrer votre nom.",
+    duplicateRSVP: "Vous êtes déjà inscrit à cet événement.",
     thanks: "Merci",
     seeYouThere: "à bientôt !",
-    goingTo: "participe à"
+    goingTo: "participe à",
+    eventError: "Impossible de charger les événements. Veuillez réessayer plus tard.",
+    invalidEvent: "Veuillez sélectionner un événement valide.",
+    eventFull: "Désolé, cet événement est complet.",
+    darkMode: "Mode sombre",
+    lightMode: "Mode clair"
   }
 };
 
+function getLanguage() {
+  return localStorage.getItem("language") || "en";
+}
 
-// Change language function
+function translate(key) {
+  return translations[getLanguage()][key] || key;
+}
+
+// Change language
 
 function changeLanguage(language) {
+  if (!translations[language]) {
+    language = "en";
+  }
 
   localStorage.setItem("language", language);
-
   document.documentElement.lang = language;
 
   document.querySelectorAll("[data-i18n]").forEach(function(element) {
     var key = element.getAttribute("data-i18n");
 
-    element.textContent = translations[language][key];
+    if (translations[language][key]) {
+      element.textContent = translations[language][key];
+    }
   });
 
   document.querySelectorAll("[data-i18n-placeholder]").forEach(function(element) {
     var key = element.getAttribute("data-i18n-placeholder");
 
-    element.placeholder = translations[language][key];
+    if (translations[language][key]) {
+      element.placeholder = translations[language][key];
+    }
   });
 
-  // Translate dynamically generated interface
-  renderEvents(events);
+  renderEvents();
   fillEventSelect();
   renderRecent();
+
+  // Update weather text without making another request
+  if (weatherData !== null) {
+    renderWeather();
+  }
 }
 
+var languageSelector = document.getElementById("language-selector");
 
-// Language selector event
-
-document.getElementById("language-selector").addEventListener("change", function() {
+languageSelector.addEventListener("change", function() {
   changeLanguage(this.value);
 });
 
+var savedLanguage = getLanguage();
 
-// Remember selected language after refresh
+languageSelector.value = translations[savedLanguage] ? savedLanguage : "en";
 
-var savedLanguage = localStorage.getItem("language") || "en";
+// Weather data
 
-document.getElementById("language-selector").value = savedLanguage;
+var weatherData = null;
 
-changeLanguage(savedLanguage);
-function loadEvents() {
-  fetch('data/events.json')
-    .then(function (response) {
-      return response.json();
-    })
-    .then(function (data) {
-      events = data;
-      sortEvents();
-      renderEvents(events);
-      fillEventSelect();
-      console.log('events', events);
-    });
-}
+function renderWeather() {
+  var weatherElement = document.getElementById("weather");
 
-function sortEvents() {
-  events.sort(function (a, b) {
-    if (a.date > b.date) return 1;
-    return -1;
-  });
-}
-
-function renderEvents(list) {
-  var container = document.getElementById('events');
-  container.innerHTML = '';
-  for (var i = 0; i < list.length; i++) {
-    var ev = list[i];
-    var status;
-    var language = localStorage.getItem("language") || "en";
-
-    if (ev.spotsLeft === 0) {
-      status = translations[language].full;
-    } else {
-      status = ev.spotsLeft + ' ' + translations[language].spotsLeft;
-    }
-    container.innerHTML += `
-      <div class="card">
-        <h3>${ev.title}</h3>
-        <div class="event-meta">${ev.date} &middot; ${ev.location} &middot; ${ev.category}</div>
-        <p class="event-desc">${ev.description}</p>
-        <div class="spots">${status}</div>
-        <div class="rsvp-btn" onclick="goToRsvp(${ev.id})"> ${translations[language].rsvp}</div>
-      </div>
-    `;
-  }
-}
-
-function fillEventSelect() {
-  var select = document.getElementById('event-select');
-    var language = localStorage.getItem("language") || "en";
-  select.innerHTML = '<option value="">' +
-    translations[language].selectEvent +
-    '</option>';
-  for (var i = 0; i < events.length; i++) {
-    select.innerHTML += '<option value="' + events[i].id + '">' + events[i].title + '</option>';
-  }
-}
-
-function goToRsvp(id) {
-  document.getElementById('event-select').value = id;
-  location.href = '#rsvp';
-}
-
-// search
-document.getElementById('search').addEventListener('input', function () {
-  var term = document.getElementById('search').value;
-  var results = [];
-  for (var i = 0; i < events.length; i++) {
-    if (events[i].title.includes(term)) {
-      results.push(events[i]);
-    }
-  }
-  renderEvents(results);
-});
-
-// category filter
-var buttons = document.querySelectorAll('.filter-btn');
-for (var b = 0; b < buttons.length; b++) {
-  buttons[b].addEventListener('click', function (e) {
-    var category = e.target.dataset.category;
-    if (category == 'all') {
-      renderEvents(events);
-      return;
-    }
-    var results = [];
-    for (var i = 0; i < events.length; i++) {
-      if (events[i].category == category) {
-        results.push(events[i]);
-      }
-    }
-    renderEvents(results);
-  });
-}
-
-// weather for the centre (Toronto)
-function loadWeather() {
-  fetch('https://api.open-meteo.com/v1/forecast?latitude=43.65&longitude=-79.38&current=temperature_2m')
-    .then(function (response) {
-            return response.json();
-    })
-    .then(function (data) {
-      var language = localStorage.getItem("language") || "en";
-      document.getElementById('weather').innerHTML =
-      translations[language].weather +
-       data.current.temperature_2m + '&deg;C';
-    });
-  }
-
-// RSVP form
-document.getElementById('rsvp-form').addEventListener('submit', function (e) {
-    e.preventDefault();
-
-  var name = document.getElementById('name').value;
-  var email = document.getElementById('email').value;
-  var eventId = document.getElementById('event-select').value;
-  var language = localStorage.getItem("language") || "en";
-
-  if (name.trim() == '') {
-        alert(translations[language].pleaseEnterName);
-        return;
-  }
-
-  var ev;
-  for (var i = 0; i < events.length; i++) {
-    if (events[i].id == eventId) ev = events[i];
-  }
- if (!ev) {
+  if (!weatherData) {
+    weatherElement.textContent = translate("weatherError");
     return;
   }
-    rsvps = JSON.parse(localStorage.getItem('rsvps')) || [];
 
-  rsvps.push({ name: name, email: email, event: ev.title });
-  localStorage.setItem('rsvps',JSON.stringify(rsvps));
+  weatherElement.textContent =
+    translate("weather") + weatherData.temperature + "°C";
+}
 
-  document.getElementById('success').textContent = 'Thanks ' + name + ', see you there!';
+function loadWeather() {
+  fetch("https://api.open-meteo.com/v1/forecast?latitude=43.65&longitude=-79.38&current=temperature_2m")
+    .then(function(response) {
+      if (!response.ok) {
+        throw new Error("Weather request failed");
+      }
+
+      return response.json();
+    })
+    .then(function(data) {
+      if (!data.current || typeof data.current.temperature_2m !== "number") {
+        throw new Error("Invalid weather data");
+      }
+
+      weatherData = {
+        temperature: data.current.temperature_2m
+      };
+
+      renderWeather();
+    })
+    .catch(function(error) {
+      console.error("Weather error:", error);
+      weatherData = null;
+      document.getElementById("weather").textContent =
+        translate("weatherError");
+    });
+}
+
+// Load events
+
+function loadEvents() {
+  fetch("data/events.json")
+    .then(function(response) {
+      if (!response.ok) {
+        throw new Error("Events request failed");
+      }
+
+      return response.json();
+    })
+    .then(function(data) {
+      if (!Array.isArray(data)) {
+        throw new Error("Invalid events data");
+      }
+
+      events = data;
+
+      sortEvents();
+      renderEvents();
+      fillEventSelect();
+    })
+    .catch(function(error) {
+      console.error("Events error:", error);
+
+      document.getElementById("events").textContent =
+        translate("eventError");
+    });
+}
+
+// Sort events by date
+
+function sortEvents() {
+  events.sort(function(a, b) {
+    return new Date(a.date) - new Date(b.date);
+  });
+}
+
+// Search and category filtering
+
+function filterEvents() {
+  var term = currentSearch.trim().toLowerCase();
+
+  return events.filter(function(event) {
+    var matchesCategory =
+      currentCategory === "all" ||
+      event.category.toLowerCase() === currentCategory.toLowerCase();
+
+    var searchableText = (
+      event.title + " " +
+      event.description + " " +
+      event.location
+    ).toLowerCase();
+
+    var matchesSearch = searchableText.includes(term);
+
+    return matchesCategory && matchesSearch;
+  });
+}
+
+// Render events safely
+
+function renderEvents() {
+  var container = document.getElementById("events");
+  var filteredEvents = filterEvents();
+
+  container.replaceChildren();
+
+  if (filteredEvents.length === 0) {
+    container.textContent = translate("noEvents");
+    return;
+  }
+
+  filteredEvents.forEach(function(event) {
+    var card = document.createElement("div");
+    card.className = "card";
+
+    var heading = document.createElement("h3");
+    heading.textContent = event.title;
+
+    var meta = document.createElement("div");
+    meta.className = "event-meta";
+    meta.textContent =
+      event.date + " · " + event.location + " · " + event.category;
+
+    var description = document.createElement("p");
+    description.className = "event-desc";
+    description.textContent = event.description;
+
+    var spots = document.createElement("div");
+    spots.className = "spots";
+
+    spots.textContent = event.spotsLeft <= 0
+      ? translate("full")
+      : event.spotsLeft + " " + translate("spotsLeft");
+
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "rsvp-btn";
+    button.textContent = translate("rsvp");
+    button.dataset.eventId = event.id;
+
+    card.appendChild(heading);
+    card.appendChild(meta);
+    card.appendChild(description);
+    card.appendChild(spots);
+    card.appendChild(button);
+
+    container.appendChild(card);
+  });
+}
+
+// Event RSVP buttons
+
+document.getElementById("events").addEventListener("click", function(e) {
+  var button = e.target.closest(".rsvp-btn");
+
+  if (!button) {
+    return;
+  }
+
+  goToRsvp(button.dataset.eventId);
+});
+
+function goToRsvp(id) {
+  document.getElementById("event-select").value = id;
+  location.hash = "rsvp";
+}
+
+// Fill event dropdown
+
+function fillEventSelect() {
+  var select = document.getElementById("event-select");
+
+  select.replaceChildren();
+
+  var defaultOption = document.createElement("option");
+  defaultOption.value = "";
+  defaultOption.textContent = translate("selectEvent");
+
+  select.appendChild(defaultOption);
+
+  events.forEach(function(event) {
+    var option = document.createElement("option");
+    option.value = event.id;
+    option.textContent = event.title;
+
+    select.appendChild(option);
+  });
+}
+
+// Search events
+
+document.getElementById("search").addEventListener("input", function() {
+  currentSearch = this.value;
+  renderEvents();
+});
+
+// Category filters
+
+var buttons = document.querySelectorAll(".filter-btn");
+
+buttons.forEach(function(button) {
+  button.addEventListener("click", function() {
+    currentCategory = this.dataset.category;
+    renderEvents();
+  });
+});
+
+// Load recent RSVPs
+
+function getSavedRsvps() {
+  try {
+    var saved = JSON.parse(localStorage.getItem("rsvps") || "[]");
+
+    if (!Array.isArray(saved)) {
+      throw new Error("Invalid RSVP storage");
+    }
+
+    return saved;
+  } catch (error) {
+    console.error("Invalid RSVP data:", error);
+    localStorage.removeItem("rsvps");
+    return [];
+  }
+}
+
+function renderRecent() {
+  var list = document.getElementById("recent-list");
+
+  list.replaceChildren();
+
+  rsvps = getSavedRsvps();
+
+  rsvps.forEach(function(rsvp) {
+    var item = document.createElement("li");
+
+    item.textContent =
+      rsvp.name + " " + translate("goingTo") + " " + rsvp.event;
+
+    list.appendChild(item);
+  });
+}
+
+// RSVP form
+
+document.getElementById("rsvp-form").addEventListener("submit", function(e) {
+  e.preventDefault();
+
+  var nameInput = document.getElementById("name");
+  var emailInput = document.getElementById("email");
+  var eventSelect = document.getElementById("event-select");
+  var success = document.getElementById("success");
+
+  var name = nameInput.value.trim();
+  var email = emailInput.value.trim().toLowerCase();
+  var eventId = eventSelect.value;
+
+  success.textContent = "";
+
+  if (!name) {
+    alert(translate("pleaseEnterName"));
+    return;
+  }
+
+  var selectedEvent = events.find(function(event) {
+    return String(event.id) === String(eventId);
+  });
+
+  if (!selectedEvent) {
+    alert(translate("invalidEvent"));
+    return;
+  }
+
+  if (selectedEvent.spotsLeft <= 0) {
+    alert(translate("eventFull"));
+    return;
+  }
+
+  rsvps = getSavedRsvps();
+
+  var alreadyRegistered = rsvps.some(function(rsvp) {
+    return rsvp.email &&
+      rsvp.email.toLowerCase() === email &&
+      String(rsvp.eventId) === String(selectedEvent.id);
+  });
+
+  if (alreadyRegistered) {
+    alert(translate("duplicateRSVP"));
+    return;
+  }
+
+  var newRsvp = {
+    name: name,
+    email: email,
+    event: selectedEvent.title,
+    eventId: selectedEvent.id
+  };
+
+  rsvps.push(newRsvp);
+
+  try {
+    localStorage.setItem("rsvps", JSON.stringify(rsvps));
+  } catch (error) {
+    console.error("Unable to save RSVP:", error);
+    success.textContent = translate("eventError");
+    return;
+  }
+
+  success.textContent =
+    translate("thanks") + " " + name + ", " +
+    translate("seeYouThere");
+
+  this.reset();
+
   renderRecent();
 });
 
-function renderRecent() {
+// DARK MODE / LIGHT MODE
 
+const themeToggle = document.getElementById("theme-toggle");
 
-  // Get saved RSVP data from Local Storage
-  var savedRsvps = localStorage.getItem('rsvps');
+function updateThemeButton() {
+  if (!themeToggle) return;
 
-    // Convert JSON string into JavaScript array
-  try {
-    rsvps = savedRsvps ? JSON.parse(savedRsvps) : [];
-  } catch (error) {
-    console.error("Invalid RSVP data:", error);
-    rsvps = [];
-    localStorage.removeItem('rsvps');
-  }  var list = document.getElementById('recent-list');
-  list.innerHTML = '';
-    var language = localStorage.getItem("language") || "en";
+  const language = getLanguage();
+  const currentTheme =
+    document.documentElement.dataset.theme || "light";
 
-  for (var i = 0; i < rsvps.length; i++) {
-    list.innerHTML += '<li>' +
-    rsvps[i].name + ' ' +
-    translations[language].goingTo + ' ' +
-      rsvps[i].event +
-       '</li>';
-  }
+  const labelKey =
+    currentTheme === "dark" ? "lightMode" : "darkMode";
+
+  themeToggle.textContent =
+    translations[language][labelKey];
+
+  themeToggle.setAttribute(
+    "aria-pressed",
+    String(currentTheme === "dark")
+  );
 }
 
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+
+  localStorage.setItem("neighbourly-theme", theme);
+
+  updateThemeButton();
+}
+
+function initializeTheme() {
+  const savedTheme = localStorage.getItem("neighbourly-theme");
+
+  setTheme(savedTheme === "dark" ? "dark" : "light");
+}
+
+if (themeToggle) {
+  themeToggle.addEventListener("click", function () {
+    const currentTheme =
+      document.documentElement.dataset.theme || "light";
+
+    const newTheme =
+      currentTheme === "dark" ? "light" : "dark";
+
+    setTheme(newTheme);
+  });
+}
+
+initializeTheme();
+
+// Initialize application
+
 function init() {
+  changeLanguage(getLanguage());
+  updateThemeButton();
   loadEvents();
   loadWeather();
   renderRecent();

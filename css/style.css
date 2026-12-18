@@ -8,8 +8,8 @@ body {
 }
 
 *:focus {
-  outline: none;
-}
+ outline: 3px solid #e57373;
+  outline-offset: 3px;}
 
 #header {
   background: #2e7d6b;
@@ -136,6 +136,8 @@ body {
   padding: 8px 14px;
   margin-top: 10px;
   cursor: pointer;
+  border: none;
+  font: inherit;
 }
 
 #rsvp-form input,
@@ -179,4 +181,394 @@ body {
   text-align: center;
   padding: 20px;
   margin-top: 40px;
+}
+
+/* General responsive settings */
+
+/* Responsive settings */
+
+/* Make sizing predictable */
+* {
+  box-sizing: border-box;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Main container */
+.container {
+  width: 90%;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+/* Header layout */
+#header {
+  min-height: 80px;
+  height: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 10px 30px;
+}
+
+#header h1 {
+  float: none;
+  margin: 0 0 0 12px;
+}
+
+.logo {
+  float: none;
+  margin: 0;
+}
+
+.nav {
+  float: none;
+  margin: 0 0 0 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.nav-item,
+.nav-selector {
+  margin-left: 0;
+}
+
+/* Event cards */
+#events {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.card {
+  float: none;
+  width: calc(33.333% - 14px);
+  height: auto;
+  min-height: 260px;
+  margin: 0;
+}
+
+/* Search and RSVP form */
+#search {
+  width: 100%;
+  max-width: 400px;
+}
+
+#rsvp-form input,
+#rsvp-form select,
+#rsvp-form textarea {
+  width: 100%;
+  max-width: 500px;
+}
+
+.about-text {
+  width: 100%;
+  max-width: 700px;
+}
+
+/* Tablet screens */
+@media (max-width: 768px) {
+  #header {
+    justify-content: center;
+    gap: 12px;
+    padding: 15px;
+  }
+
+  .nav {
+    width: 100%;
+    justify-content: center;
+    gap: 15px;
+  }
+
+  .card {
+    width: calc(50% - 10px);
+  }
+
+  .container {
+    width: 95%;
+  }
+
+  .weather {
+    padding: 10px 20px;
+  }
+}
+
+/* Mobile screens */
+@media (max-width: 480px) {
+  #header {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  #header h1 {
+    font-size: 26px;
+    margin: 5px 0;
+  }
+
+  .nav {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .nav-item {
+    font-size: 16px;
+    padding: 8px;
+  }
+
+  .nav-selector {
+    width: 150px;
+  }
+
+  .container {
+    width: 100%;
+    padding: 15px;
+  }
+
+  .container h1 {
+    font-size: 25px;
+  }
+
+  #search {
+    max-width: none;
+  }
+
+  #filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .filter-btn {
+    flex: 1 1 40%;
+    margin: 0;
+    min-height: 44px;
+  }
+
+  .card {
+    width: 100%;
+    min-height: 0;
+  }
+
+  .event-desc {
+    height: auto;
+    max-height: 100px;
+  }
+
+  #rsvp-form input,
+  #rsvp-form select,
+  #rsvp-form textarea {
+    width: 100%;
+  }
+
+  #rsvp-form button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .about-text {
+    width: 100%;
+  }
+
+  .weather {
+    padding: 10px 15px;
+  }
+}
+
+
+/* Tablet screens */
+@media (max-width: 768px) {
+  header {
+    flex-wrap: wrap;
+    padding: 15px;
+  }
+
+  .nav {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .nav-item {
+    font-size: 16px;
+  }
+
+  .nav-selector {
+    margin-left: 0;
+  }
+
+  .container {
+    width: 95%;
+  }
+
+  #filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  #filters button {
+    flex: 1 1 120px;
+  }
+}
+
+/* Mobile phones */
+@media (max-width: 480px) {
+  header {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  header h1 {
+    font-size: 25px;
+  }
+
+  .nav {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .nav-item {
+    padding: 8px;
+  }
+
+  .container h1 {
+    font-size: 25px;
+  }
+
+  #search,
+  #rsvp-form input,
+  #rsvp-form select,
+  #rsvp-form textarea {
+    width: 100%;
+    font-size: 16px;
+  }
+
+  #rsvp-form button {
+    width: 100%;
+    padding: 12px;
+  }
+
+  #filters button {
+    flex: 1 1 100%;
+    min-height: 44px;
+  }
+
+  #events {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  #events > * {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  #footer {
+    text-align: center;
+    padding: 15px;
+  }
+}
+
+/* Theme toggle button */
+.theme-toggle {
+  background: #ffffff;
+  color: #2e7d6b;
+  border: 1px solid #ffffff;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* Dark theme */
+html[data-theme="dark"] body {
+  background: #181c1b;
+  color: #eeeeee;
+}
+
+html[data-theme="dark"] .container {
+  color: #eeeeee;
+}
+
+html[data-theme="dark"] .weather {
+  background: #263b36;
+  color: #c5e8dc;
+}
+
+html[data-theme="dark"] .card {
+  background: #252b29;
+  border-color: #414a46;
+}
+
+html[data-theme="dark"] #events .card h3 {
+  color: #80cdb7 !important;
+}
+
+html[data-theme="dark"] .event-meta {
+  color: #c0c9c5;
+}
+
+html[data-theme="dark"] .event-desc {
+  color: #eeeeee;
+}
+
+html[data-theme="dark"] .about-text {
+  color: #c0c9c5;
+}
+
+html[data-theme="dark"] #recent-list li {
+  color: #c0c9c5;
+}
+
+html[data-theme="dark"] #rsvp-form input,
+html[data-theme="dark"] #rsvp-form select,
+html[data-theme="dark"] #rsvp-form textarea,
+html[data-theme="dark"] #search {
+  background: #252b29;
+  color: #ffffff;
+  border-color: #59645f;
+}
+
+html[data-theme="dark"] #rsvp-form input::placeholder,
+html[data-theme="dark"] #rsvp-form textarea::placeholder,
+html[data-theme="dark"] #search::placeholder {
+  color: #b9c4bf;
+}
+
+html[data-theme="dark"] .filter-btn {
+  background: #252b29;
+  color: #80cdb7;
+  border-color: #80cdb7;
+}
+
+html[data-theme="dark"] .filter-btn:hover {
+  background: #2e7d6b;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .success {
+  color: #a5d6a7;
+}
+
+/* Keep the toggle accessible */
+.theme-toggle:focus-visible {
+  outline: 3px solid #e57373;
+  outline-offset: 3px;
+}
+
+/* Mobile theme button */
+@media (max-width: 480px) {
+  .theme-toggle {
+    width: 150px;
+    min-height: 44px;
+  }
 }

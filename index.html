@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Neighbourly Events</title>
 <link rel="stylesheet" href="css/style.css">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 </head>
 <body>
 
@@ -20,13 +21,20 @@
     <a class="nav-item" href="#about" data-i18n="about">About</a>
     
 <select class="nav-selector" id="language-selector" aria-label="Select language">
-    <option class="nav-selector" value="en">GE English</option>
-    <option class="nav-selector" value="fr">Fr Fançais</option>
+    <option value="en">English</option>
+    <option value="fr">Français</option>
 </select>
+  <button
+  type="button"
+  id="theme-toggle"
+  class="theme-toggle"
+  aria-pressed="false">
+  🌙 Dark Mode
+</button>
 </nav>
 </header>
 
-<div id="weather" class="weather">Loading weather…</div>
+<div id="weather" class="weather" aria-live="polite">Loading weather…</div>
 
 <div class="container">
   <h1 data-i18n="upcomingEvents">Upcoming Events</h1>
@@ -37,21 +45,21 @@
   data-i18n-placeholder="searchPlaceholder"
   placeholder="Search events...">
   <div id="filters">
-    <button class="filter-btn" data-category="all"> 
+    <button type="button" class="filter-btn" data-category="all"> 
          <span data-i18n="all">All</span>
     </button>
-    <button class="filter-btn" data-category="Workshop">
+    <button type="button" class="filter-btn" data-category="Workshop">
       <span data-i18n="workshops">Workshops</span>
     </button>
-    <button class="filter-btn" data-category="Social">
+    <button type="button" class="filter-btn" data-category="Social">
       <span data-i18n="social">Social</span>
     </button>
-    <button class="filter-btn" data-category="Sports">
+    <button type="button" class="filter-btn" data-category="Sports">
       <span data-i18n="sports">Sports</span>
     </button>
   </div>
 
-  <div id="events"></div>
+  <div id="events" aria-live="polite"></div>
 
   <div style="clear:both"></div>
 
@@ -86,7 +94,7 @@
       type="submit" 
       class="submit" data-i18n="sendRSVP">Send RSVP</button>
   </form>
-  <div id="success" class="success"></div>
+  <div id="success" class="success" aria-live="polite"></div>
 
   <div id="recent">
     <h4 data-i18n="recentRSVPs">Recent RSVPs</h4>
