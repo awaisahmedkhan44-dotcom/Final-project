@@ -70,5 +70,17 @@
     "location": "Front Entrance",
     "spotsLeft": 25,
     "description": "A guided evening walk through the neighbourhood's best light displays. Hot chocolate after."
-  }
+  },
+  {
+  "id": 1,
+  "title": "Community Workshop",
+  "title_fr": "Atelier communautaire",
+  "description": "Learn new skills.",
+  "description_fr": "Apprenez de nouvelles compétences.",
+  "location": "Brampton",
+  "location_fr": "Brampton",
+  "category": "workshops",
+  "date": "2027-01-15",
+  "spotsLeft": 20
+}
 ]

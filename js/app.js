@@ -1,12 +1,17 @@
 
-// Neighbourly Events Application
+/* =========================================
+   NEIGHBOURLY EVENTS APPLICATION
+   ========================================= */
 
 var events = [];
 var rsvps = [];
 var currentCategory = "all";
 var currentSearch = "";
+var weatherData = null;
 
-// English and French translations
+/* =========================================
+   1. ENGLISH AND FRENCH TRANSLATIONS
+   ========================================= */
 
 var translations = {
   en: {
@@ -48,10 +53,13 @@ var translations = {
     goingTo: "is going to",
     eventError: "Unable to load events. Please try again later.",
     invalidEvent: "Please select a valid event.",
-    eventFull: "Sorry, this event is full."
+    eventFull: "Sorry, this event is full.",
+    saveError: "Unable to save your RSVP. Please try again."
   },
 
   fr: {
+    darkMode: "Mode sombre",
+    lightMode: "Mode clair",
     events: "Événements",
     rsvp: "Inscription",
     about: "À propos",
@@ -89,27 +97,38 @@ var translations = {
     eventError: "Impossible de charger les événements. Veuillez réessayer plus tard.",
     invalidEvent: "Veuillez sélectionner un événement valide.",
     eventFull: "Désolé, cet événement est complet.",
-    darkMode: "Mode sombre",
-    lightMode: "Mode clair"
+    saveError: "Impossible d'enregistrer votre inscription. Veuillez réessayer."
   }
 };
 
+/* =========================================
+   2. LANGUAGE FUNCTIONS
+   ========================================= */
+
 function getLanguage() {
-  return localStorage.getItem("language") || "en";
+  try {
+    var savedLanguage = localStorage.getItem("language");
+    return translations[savedLanguage] ? savedLanguage : "en";
+  } catch (error) {
+    return "en";
+  }
 }
 
 function translate(key) {
   return translations[getLanguage()][key] || key;
 }
 
-// Change language
-
 function changeLanguage(language) {
   if (!translations[language]) {
     language = "en";
   }
 
-  localStorage.setItem("language", language);
+  try {
+    localStorage.setItem("language", language);
+  } catch (error) {
+    console.error("Unable to save language:", error);
+  }
+
   document.documentElement.lang = language;
 
   document.querySelectorAll("[data-i18n]").forEach(function(element) {
@@ -131,29 +150,71 @@ function changeLanguage(language) {
   renderEvents();
   fillEventSelect();
   renderRecent();
-
-  // Update weather text without making another request
-  if (weatherData !== null) {
-    renderWeather();
-  }
+  renderWeather();
+  updateThemeButton();
 }
+
+/* Language selector */
 
 var languageSelector = document.getElementById("language-selector");
 
-languageSelector.addEventListener("change", function() {
-  changeLanguage(this.value);
-});
+if (languageSelector) {
+  languageSelector.value = getLanguage();
 
-var savedLanguage = getLanguage();
+  languageSelector.addEventListener("change", function() {
+    changeLanguage(this.value);
+  });
+}
 
-languageSelector.value = translations[savedLanguage] ? savedLanguage : "en";
+/* =========================================
+   3. LOCAL STORAGE FUNCTIONS
+   ========================================= */
 
-// Weather data
+function getSavedRsvps() {
+  try {
+    var saved = JSON.parse(localStorage.getItem("rsvps") || "[]");
 
-var weatherData = null;
+    if (!Array.isArray(saved)) {
+      throw new Error("Invalid RSVP storage");
+    }
+
+    return saved.filter(function(rsvp) {
+      return rsvp &&
+        typeof rsvp === "object" &&
+        typeof rsvp.name === "string";
+    });
+
+  } catch (error) {
+    console.error("Invalid RSVP data:", error);
+
+    try {
+      localStorage.removeItem("rsvps");
+    } catch (storageError) {
+      console.error("Unable to clear invalid RSVP data:", storageError);
+    }
+
+    return [];
+  }
+}
+
+function saveRsvps() {
+  try {
+    localStorage.setItem("rsvps", JSON.stringify(rsvps));
+    return true;
+  } catch (error) {
+    console.error("Unable to save RSVPs:", error);
+    return false;
+  }
+}
+
+/* =========================================
+   4. WEATHER API
+   ========================================= */
 
 function renderWeather() {
   var weatherElement = document.getElementById("weather");
+
+  if (!weatherElement) return;
 
   if (!weatherData) {
     weatherElement.textContent = translate("weatherError");
@@ -174,7 +235,10 @@ function loadWeather() {
       return response.json();
     })
     .then(function(data) {
-      if (!data.current || typeof data.current.temperature_2m !== "number") {
+      if (
+        !data.current ||
+        typeof data.current.temperature_2m !== "number"
+      ) {
         throw new Error("Invalid weather data");
       }
 
@@ -187,12 +251,13 @@ function loadWeather() {
     .catch(function(error) {
       console.error("Weather error:", error);
       weatherData = null;
-      document.getElementById("weather").textContent =
-        translate("weatherError");
+      renderWeather();
     });
 }
 
-// Load events
+/* =========================================
+   5. LOAD EVENTS
+   ========================================= */
 
 function loadEvents() {
   fetch("data/events.json")
@@ -208,7 +273,16 @@ function loadEvents() {
         throw new Error("Invalid events data");
       }
 
-      events = data;
+      events = data.filter(function(event) {
+        return event &&
+          event.id !== undefined &&
+          typeof event.title === "string" &&
+          typeof event.description === "string" &&
+          typeof event.location === "string" &&
+          typeof event.category === "string" &&
+          Number.isFinite(Number(event.spotsLeft)) &&
+          Number(event.spotsLeft) >= 0;
+      });
 
       sortEvents();
       renderEvents();
@@ -217,12 +291,17 @@ function loadEvents() {
     .catch(function(error) {
       console.error("Events error:", error);
 
-      document.getElementById("events").textContent =
-        translate("eventError");
+      var container = document.getElementById("events");
+
+      if (container) {
+        container.textContent = translate("eventError");
+      }
     });
 }
 
-// Sort events by date
+/* =========================================
+   6. SORT EVENTS BY DATE
+   ========================================= */
 
 function sortEvents() {
   events.sort(function(a, b) {
@@ -230,7 +309,46 @@ function sortEvents() {
   });
 }
 
-// Search and category filtering
+/* =========================================
+   7. EVENT LANGUAGE SUPPORT
+   ========================================= */
+
+// Optional French fields can be added to events.json:
+// title_fr, description_fr, location_fr
+
+function getEventText(event, field) {
+  var language = getLanguage();
+
+  if (language === "fr" && event[field + "_fr"]) {
+    return event[field + "_fr"];
+  }
+
+  return event[field] || "";
+}
+
+function getCategoryLabel(category) {
+  var key = String(category || "").toLowerCase();
+  return translate(key);
+}
+
+/* =========================================
+   8. RSVP CAPACITY
+   ========================================= */
+
+// Available spots are calculated from the original
+// event capacity minus saved registrations.
+
+function getAvailableSpots(event) {
+  var registeredCount = getSavedRsvps().filter(function(rsvp) {
+    return String(rsvp.eventId) === String(event.id);
+  }).length;
+
+  return Math.max(0, Number(event.spotsLeft) - registeredCount);
+}
+
+/* =========================================
+   9. SEARCH AND CATEGORY FILTERING
+   ========================================= */
 
 function filterEvents() {
   var term = currentSearch.trim().toLowerCase();
@@ -242,8 +360,11 @@ function filterEvents() {
 
     var searchableText = (
       event.title + " " +
+      getEventText(event, "title") + " " +
       event.description + " " +
-      event.location
+      getEventText(event, "description") + " " +
+      event.location + " " +
+      getEventText(event, "location")
     ).toLowerCase();
 
     var matchesSearch = searchableText.includes(term);
@@ -252,10 +373,15 @@ function filterEvents() {
   });
 }
 
-// Render events safely
+/* =========================================
+   10. RENDER EVENT CARDS
+   ========================================= */
 
 function renderEvents() {
   var container = document.getElementById("events");
+
+  if (!container) return;
+
   var filteredEvents = filterEvents();
 
   container.replaceChildren();
@@ -270,29 +396,39 @@ function renderEvents() {
     card.className = "card";
 
     var heading = document.createElement("h3");
-    heading.textContent = event.title;
+    heading.textContent = getEventText(event, "title");
 
     var meta = document.createElement("div");
     meta.className = "event-meta";
+
     meta.textContent =
-      event.date + " · " + event.location + " · " + event.category;
+      event.date + " · " +
+      getEventText(event, "location") + " · " +
+      getCategoryLabel(event.category);
 
     var description = document.createElement("p");
     description.className = "event-desc";
-    description.textContent = event.description;
+    description.textContent = getEventText(event, "description");
 
     var spots = document.createElement("div");
     spots.className = "spots";
 
-    spots.textContent = event.spotsLeft <= 0
+    var availableSpots = getAvailableSpots(event);
+
+    spots.textContent = availableSpots <= 0
       ? translate("full")
-      : event.spotsLeft + " " + translate("spotsLeft");
+      : availableSpots + " " + translate("spotsLeft");
 
     var button = document.createElement("button");
     button.type = "button";
     button.className = "rsvp-btn";
     button.textContent = translate("rsvp");
     button.dataset.eventId = event.id;
+
+    if (availableSpots <= 0) {
+      button.disabled = true;
+      button.textContent = translate("full");
+    }
 
     card.appendChild(heading);
     card.appendChild(meta);
@@ -304,27 +440,44 @@ function renderEvents() {
   });
 }
 
-// Event RSVP buttons
+/* =========================================
+   11. EVENT RSVP BUTTONS
+   ========================================= */
 
-document.getElementById("events").addEventListener("click", function(e) {
-  var button = e.target.closest(".rsvp-btn");
+var eventContainer = document.getElementById("events");
 
-  if (!button) {
-    return;
-  }
+if (eventContainer) {
+  eventContainer.addEventListener("click", function(e) {
+    var button = e.target.closest(".rsvp-btn");
 
-  goToRsvp(button.dataset.eventId);
-});
+    if (!button || button.disabled) {
+      return;
+    }
+
+    goToRsvp(button.dataset.eventId);
+  });
+}
 
 function goToRsvp(id) {
-  document.getElementById("event-select").value = id;
+  var select = document.getElementById("event-select");
+
+  if (select) {
+    select.value = String(id);
+  }
+
   location.hash = "rsvp";
 }
 
-// Fill event dropdown
+/* =========================================
+   12. FILL EVENT DROPDOWN
+   ========================================= */
 
 function fillEventSelect() {
   var select = document.getElementById("event-select");
+
+  if (!select) return;
+
+  var previousValue = select.value;
 
   select.replaceChildren();
 
@@ -337,50 +490,58 @@ function fillEventSelect() {
   events.forEach(function(event) {
     var option = document.createElement("option");
     option.value = event.id;
-    option.textContent = event.title;
+    option.textContent = getEventText(event, "title");
+
+    if (getAvailableSpots(event) <= 0) {
+      option.disabled = true;
+      option.textContent += " (" + translate("full") + ")";
+    }
 
     select.appendChild(option);
   });
+
+  if (events.some(function(event) {
+    return String(event.id) === String(previousValue) &&
+      getAvailableSpots(event) > 0;
+  })) {
+    select.value = previousValue;
+  }
 }
 
-// Search events
+/* =========================================
+   13. SEARCH EVENTS
+   ========================================= */
 
-document.getElementById("search").addEventListener("input", function() {
-  currentSearch = this.value;
-  renderEvents();
-});
+var searchInput = document.getElementById("search");
 
-// Category filters
+if (searchInput) {
+  searchInput.addEventListener("input", function() {
+    currentSearch = this.value;
+    renderEvents();
+  });
+}
+
+/* =========================================
+   14. CATEGORY FILTERS
+   ========================================= */
 
 var buttons = document.querySelectorAll(".filter-btn");
 
 buttons.forEach(function(button) {
   button.addEventListener("click", function() {
-    currentCategory = this.dataset.category;
+    currentCategory = this.dataset.category || "all";
     renderEvents();
   });
 });
 
-// Load recent RSVPs
-
-function getSavedRsvps() {
-  try {
-    var saved = JSON.parse(localStorage.getItem("rsvps") || "[]");
-
-    if (!Array.isArray(saved)) {
-      throw new Error("Invalid RSVP storage");
-    }
-
-    return saved;
-  } catch (error) {
-    console.error("Invalid RSVP data:", error);
-    localStorage.removeItem("rsvps");
-    return [];
-  }
-}
+/* =========================================
+   15. RENDER RECENT RSVPS
+   ========================================= */
 
 function renderRecent() {
   var list = document.getElementById("recent-list");
+
+  if (!list) return;
 
   list.replaceChildren();
 
@@ -389,99 +550,130 @@ function renderRecent() {
   rsvps.forEach(function(rsvp) {
     var item = document.createElement("li");
 
+    var event = events.find(function(savedEvent) {
+      return String(savedEvent.id) === String(rsvp.eventId);
+    });
+
+    var eventName = event
+      ? getEventText(event, "title")
+      : rsvp.event || "";
+
     item.textContent =
-      rsvp.name + " " + translate("goingTo") + " " + rsvp.event;
+      rsvp.name + " " +
+      translate("goingTo") + " " +
+      eventName;
 
     list.appendChild(item);
   });
 }
 
-// RSVP form
+/* =========================================
+   16. RSVP FORM SUBMISSION
+   ========================================= */
 
-document.getElementById("rsvp-form").addEventListener("submit", function(e) {
-  e.preventDefault();
+var rsvpForm = document.getElementById("rsvp-form");
 
-  var nameInput = document.getElementById("name");
-  var emailInput = document.getElementById("email");
-  var eventSelect = document.getElementById("event-select");
-  var success = document.getElementById("success");
+if (rsvpForm) {
+  rsvpForm.addEventListener("submit", function(e) {
+    e.preventDefault();
 
-  var name = nameInput.value.trim();
-  var email = emailInput.value.trim().toLowerCase();
-  var eventId = eventSelect.value;
+    var nameInput = document.getElementById("name");
+    var emailInput = document.getElementById("email");
+    var eventSelect = document.getElementById("event-select");
+    var success = document.getElementById("success");
 
-  success.textContent = "";
+    if (!nameInput || !emailInput || !eventSelect || !success) {
+      return;
+    }
 
-  if (!name) {
-    alert(translate("pleaseEnterName"));
-    return;
-  }
+    var name = nameInput.value.trim();
+    var email = emailInput.value.trim().toLowerCase();
+    var eventId = eventSelect.value;
 
-  var selectedEvent = events.find(function(event) {
-    return String(event.id) === String(eventId);
+    success.textContent = "";
+
+    if (!name) {
+      alert(translate("pleaseEnterName"));
+      nameInput.focus();
+      return;
+    }
+
+    if (!emailInput.checkValidity()) {
+      emailInput.reportValidity();
+      return;
+    }
+
+    var selectedEvent = events.find(function(event) {
+      return String(event.id) === String(eventId);
+    });
+
+    if (!selectedEvent) {
+      alert(translate("invalidEvent"));
+      return;
+    }
+
+    if (getAvailableSpots(selectedEvent) <= 0) {
+      alert(translate("eventFull"));
+      renderEvents();
+      fillEventSelect();
+      return;
+    }
+
+    rsvps = getSavedRsvps();
+
+    var alreadyRegistered = rsvps.some(function(rsvp) {
+      return rsvp.email &&
+        rsvp.email.toLowerCase() === email &&
+        String(rsvp.eventId) === String(selectedEvent.id);
+    });
+
+    if (alreadyRegistered) {
+      alert(translate("duplicateRSVP"));
+      return;
+    }
+
+    var newRsvp = {
+      name: name,
+      email: email,
+      event: selectedEvent.title,
+      eventId: selectedEvent.id
+    };
+
+    rsvps.push(newRsvp);
+
+    if (!saveRsvps()) {
+      success.textContent = translate("saveError");
+      return;
+    }
+
+    success.textContent =
+      translate("thanks") + " " +
+      name + ", " +
+      translate("seeYouThere");
+
+    this.reset();
+
+    renderEvents();
+    fillEventSelect();
+    renderRecent();
   });
+}
 
-  if (!selectedEvent) {
-    alert(translate("invalidEvent"));
-    return;
-  }
+/* =========================================
+   17. DARK MODE / LIGHT MODE
+   ========================================= */
 
-  if (selectedEvent.spotsLeft <= 0) {
-    alert(translate("eventFull"));
-    return;
-  }
-
-  rsvps = getSavedRsvps();
-
-  var alreadyRegistered = rsvps.some(function(rsvp) {
-    return rsvp.email &&
-      rsvp.email.toLowerCase() === email &&
-      String(rsvp.eventId) === String(selectedEvent.id);
-  });
-
-  if (alreadyRegistered) {
-    alert(translate("duplicateRSVP"));
-    return;
-  }
-
-  var newRsvp = {
-    name: name,
-    email: email,
-    event: selectedEvent.title,
-    eventId: selectedEvent.id
-  };
-
-  rsvps.push(newRsvp);
-
-  try {
-    localStorage.setItem("rsvps", JSON.stringify(rsvps));
-  } catch (error) {
-    console.error("Unable to save RSVP:", error);
-    success.textContent = translate("eventError");
-    return;
-  }
-
-  success.textContent =
-    translate("thanks") + " " + name + ", " +
-    translate("seeYouThere");
-
-  this.reset();
-
-  renderRecent();
-});
-
-// DARK MODE / LIGHT MODE
-
-const themeToggle = document.getElementById("theme-toggle");
+var themeToggle = document.getElementById("theme-toggle");
 
 function updateThemeButton() {
   if (!themeToggle) return;
 
-  const language = getLanguage();
-  const currentTheme =
+  var language = getLanguage();
+
+  var currentTheme =
     document.documentElement.dataset.theme || "light";
 
-  const labelKey =
+  var labelKey =
     currentTheme === "dark" ? "lightMode" : "darkMode";
 
   themeToggle.textContent =
@@ -494,38 +686,50 @@ function updateThemeButton() {
 }
 
 function setTheme(theme) {
-  document.documentElement.dataset.theme = theme;
+  var validTheme = theme === "dark" ? "dark" : "light";
 
-  localStorage.setItem("neighbourly-theme", theme);
+  document.documentElement.dataset.theme = validTheme;
+
+  try {
+    localStorage.setItem("neighbourly-theme", validTheme);
+  } catch (error) {
+    console.error("Unable to save theme:", error);
+  }
 
   updateThemeButton();
 }
 
 function initializeTheme() {
-  const savedTheme = localStorage.getItem("neighbourly-theme");
+  var savedTheme = "light";
 
-  setTheme(savedTheme === "dark" ? "dark" : "light");
+  try {
+    savedTheme = localStorage.getItem("neighbourly-theme") || "light";
+  } catch (error) {
+    console.error("Unable to read saved theme:", error);
+  }
+
+  setTheme(savedTheme);
 }
 
 if (themeToggle) {
-  themeToggle.addEventListener("click", function () {
-    const currentTheme =
+  themeToggle.addEventListener("click", function() {
+    var currentTheme =
       document.documentElement.dataset.theme || "light";
 
-    const newTheme =
+    var newTheme =
       currentTheme === "dark" ? "light" : "dark";
 
     setTheme(newTheme);
   });
 }
 
-initializeTheme();
-
-// Initialize application
+/* =========================================
+   18. INITIALIZE APPLICATION
+   ========================================= */
 
 function init() {
+  initializeTheme();
   changeLanguage(getLanguage());
-  updateThemeButton();
   loadEvents();
   loadWeather();
   renderRecent();

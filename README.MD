@@ -20,6 +20,35 @@ The application also supports English and French languages to make the website m
 - **Language Persistence:** Remember the selected language using Local Storage.
 - **Responsive Interface:** Simple interface designed for easy navigation.
 
+## Lighthouse Performance Scores
+
+The website was tested using Google Lighthouse before and after improvements.
+
+### Previous Lighthouse Scores
+
+- **Performance:** 99
+- **Accessibility:** 56
+- **Best Practices:** 73
+- **SEO:** 82
+
+### Final Lighthouse Scores
+
+- **Performance:** 100
+- **Accessibility:** 92
+- **Best Practices:** 96
+- **SEO:** 91
+
+### Improvements
+
+The Lighthouse results show significant improvements in accessibility, best practices, and SEO. Performance remained high, with a small decrease from 99 to 98.
+
+| Category       | Previous | Final |
+| -------------- | -------: | ----: |
+| Performance    |       99 |    98 |
+| Accessibility  |       56 |    97 |
+| Best Practices |       73 |    77 |
+| SEO            |       82 |    91 |
+
 ## Technologies Used
 
 - HTML5 – Website structure and semantic elements.
@@ -77,7 +106,7 @@ Users can change the language using the language selector in the navigation bar.
 
 The application uses the Open-Meteo API to retrieve current temperature information for Toronto, Ontario.
 
-API: https://open-meteo.com/
+API: [https://open-meteo.com/](https://open-meteo.com/)
 
 ## Future Improvements
 
