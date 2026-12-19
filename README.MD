@@ -44,9 +44,9 @@ The Lighthouse results show significant improvements in accessibility, best prac
 
 | Category       | Previous | Final |
 | -------------- | -------: | ----: |
-| Performance    |       99 |    98 |
-| Accessibility  |       56 |    97 |
-| Best Practices |       73 |    77 |
+| Performance    |       99 |    100 |
+| Accessibility  |       56 |    92 |
+| Best Practices |       73 |    96 |
 | SEO            |       82 |    91 |
 
 ## Technologies Used
